@@ -1,0 +1,246 @@
+<!doctype html><html lang="ru"><head><meta data-k="" charset="utf-8"><title data-k="">Ноды лора</title><meta data-k="" name="claude:search" content="Редактор нод для лорного документа: карточки-понятия на бесконечном полотне, связи со стрелками и подписями, цветные типы, поиск, масштаб и перенос, метки для быстрых переходов, копирование JSON. Страница открыта для просмотра, править может только владелец. Похож на майндмап или граф знаний в Obsidian."><meta data-k="" name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link data-k="" rel="preconnect" href="https://fonts.googleapis.com"><link data-k="" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&amp;display=swap" rel="stylesheet"><style id="css">
+:root{--bg:#e9edf1;--dot:#b4bec9;--card:#fff;--ink:#1b2330;--mute:#5d6877;--line:#7d8b9c;--ui:#fff;--bd:#cbd3dc;--acc:#1f5fbf;--dg:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a22;--dot:#2b3541;--card:#1f2832;--ink:#e6ebf1;--mute:#93a0b0;--line:#7a899b;--ui:#1b232d;--bd:#34414f;--acc:#6ea8ff;--dg:#ff8a80}}
+:root[data-theme="dark"]{--bg:#141a22;--dot:#2b3541;--card:#1f2832;--ink:#e6ebf1;--mute:#93a0b0;--line:#7a899b;--ui:#1b232d;--bd:#34414f;--acc:#6ea8ff;--dg:#ff8a80}
+html{background:var(--bg);height:100%}
+body{margin:0;height:100%;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 "IBM Plex Sans",system-ui,sans-serif}
+#stage{position:absolute;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;background-image:radial-gradient(var(--dot) 1.3px,transparent 1.4px)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#lnk{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.ln{stroke:var(--line);stroke-width:1.6;fill:none}.ln.on{stroke:var(--acc);stroke-width:3}
+.hit{pointer-events:stroke;cursor:pointer}
+#lnk text{font-size:12px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px;pointer-events:none}
+.node{position:absolute;width:190px;box-sizing:border-box;padding:8px 10px;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--c);border-radius:6px;cursor:grab}
+.node b{display:block;font-weight:600;font-size:14px}
+.node span{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:var(--mute)}
+.node.sel{outline:2px solid var(--acc)}.node.src{outline:2px dashed var(--acc)}.node.dim{opacity:.22}
+.pin{position:absolute;width:0;height:0;cursor:grab}
+.pin .pb{position:absolute;left:0;bottom:0;transform-origin:0 100%;transform:scale(var(--ik,1));background:#d4572a;color:#fff;font-size:12px;font-weight:600;padding:5px 11px;border-radius:12px 12px 12px 0;white-space:nowrap}
+.pin.sel .pb{outline:2px solid var(--ink);outline-offset:2px}
+#cm{z-index:8;min-width:220px;background:var(--ui);border:1px solid var(--bd);border-radius:8px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#cm[hidden]{display:none}
+.node[data-sh=round]{border-radius:18px}
+.node[data-sh=oval]{border-radius:50%;border:2px solid var(--c);text-align:center;padding:14px 22px;display:flex;flex-direction:column;justify-content:center}
+.node[data-sh=hex],.node[data-sh=diamond]{border:0;text-align:center;background:color-mix(in srgb,var(--c) 28%,var(--card));display:flex;flex-direction:column;justify-content:center}
+.node[data-sh=hex]{clip-path:polygon(12% 0,88% 0,100% 50%,88% 100%,12% 100%,0 50%);padding:12px 28px}
+.node[data-sh=diamond]{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);padding:26px 42px}
+.node[data-sh=hex].sel,.node[data-sh=diamond].sel,.node[data-sh=hex].src,.node[data-sh=diamond].src{background:color-mix(in srgb,var(--c) 55%,var(--card))}
+#rh{position:absolute;z-index:3;width:18px;height:18px;margin:-9px 0 0 -9px;box-sizing:border-box;background:var(--acc);border:2px solid var(--card);border-radius:50%;cursor:nwse-resize;transform:scale(var(--ik,1))}
+#cm button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:5px;white-space:normal}
+#cm button:hover{background:var(--bg)}
+#cm hr{border:0;border-top:1px solid var(--bd);margin:4px 0}
+.ed{user-select:text;-webkit-user-select:text;cursor:text;outline:2px solid var(--acc);outline-offset:1px;border-radius:3px}
+.ed:empty{min-height:1.4em;min-width:2em}
+.ed-l{position:absolute;z-index:7;width:170px;transform:translate(-50%,-50%);background:var(--ui);border:1px solid var(--acc);border-radius:6px;padding:5px 8px;font-size:13px}
+body:not(.edit) #add,body:not(.edit) #bcat{display:none}
+.ui{position:absolute;z-index:5}
+#bar{top:0;left:0;right:0;display:flex;gap:6px;padding:8px}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{background:var(--ui);border:1px solid var(--bd);border-radius:6px;padding:7px 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--acc)}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.danger{color:var(--dg)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#q{flex:1;min-width:0;background:var(--ui);border:1px solid var(--bd);border-radius:6px;padding:7px 10px}
+#zoom{left:8px;bottom:8px;display:flex;gap:6px}
+#hint{top:56px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:6px 12px;border-radius:6px;font-size:13px;max-width:90%;text-align:center}
+#panel{top:56px;right:8px;bottom:8px;width:320px;background:var(--ui);border:1px solid var(--bd);border-radius:10px;padding:12px;overflow:auto;box-sizing:border-box}
+#panel[hidden],#hint[hidden]{display:none}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+h2{font-size:16px;margin:0}h3{font-size:13px;margin:14px 0 6px;color:var(--mute);font-weight:600}
+label{display:block;margin-bottom:10px;color:var(--mute);font-size:12px}
+label input,label select,label textarea{display:block;width:100%;box-sizing:border-box;margin-top:3px;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:7px 9px;font-size:14px}
+textarea{resize:vertical}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+ul{list-style:none;margin:0;padding:0}li{margin-bottom:4px}
+li button{width:100%;text-align:left;white-space:normal}
+.cat{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.cat input[type=color]{width:38px;height:34px;padding:2px;border:1px solid var(--bd);border-radius:6px;background:var(--card);flex:none}
+.cat input[type=text]{flex:1;min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:7px 9px}
+.note{color:var(--mute);font-size:12px;margin:6px 0}
+@media (max-width:700px){
+#panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:55%;border-radius:12px 12px 0 0}
+body.open #zoom{display:none}
+}
+</style></head><body><template id="skel"><div id="stage"><div id="world"><svg id="lnk"></svg></div></div>
+<div id="bar" class="ui">
+<button id="add" class="pri">+ Узел</button>
+<input id="q" type="search" placeholder="Поиск по узлам" aria-label="Поиск по узлам">
+<button id="bpin">Метки</button><button id="bcat">Типы</button><button id="bdata">JSON</button>
+</div>
+<div id="hint" class="ui" hidden="">Выберите узел, с которым связать. Пустое место отменяет.</div>
+<div id="zoom" class="ui"><button id="zi" aria-label="Приблизить">+</button><button id="zo" aria-label="Отдалить">−</button><button id="zf">Вписать</button></div>
+<div id="panel" class="ui" hidden=""></div>
+<div id="cm" class="ui" hidden=""></div></template><script type="application/json" id="data">{"view":{"k":1.0164241493514978,"x":61.319156459717135,"y":193.75441391660254},"cats":[{"id":"en","name":"Энергия","color":"#d9920b"},{"id":"pr","name":"Процессы","color":"#2a9d8f"},{"id":"sp","name":"Заклинания","color":"#8a5cc2"},{"id":"mt","name":"Металлы","color":"#5f86a8"},{"id":"nt","name":"Заметки","color":"#c2587a"}],"nodes":[{"id":"e1","x":0,"y":170,"t":"Магическая энергия","c":"en","d":"Исходный ресурс. Сама по себе не греет и не толкает: сначала должна перейти в другую форму."},{"id":"p1","x":290,"y":60,"t":"Переход в тепло","c":"pr","d":"Часть энергии становится нагревом."},{"id":"p2","x":290,"y":280,"t":"Переход в кинетическую","c":"pr","d":"Часть энергии разгоняет вещество."},{"id":"s1","x":580,"y":170,"t":"Огненный шар","c":"sp","d":"Нагрев и разгон одновременно. Часть энергии неизбежно рассеивается."}],"links":[{"id":"l1","a":"e1","b":"p1","l":"переходит в"},{"id":"l2","a":"e1","b":"p2","l":""},{"id":"l3","a":"p1","b":"s1","l":"нагрев"},{"id":"l4","a":"p2","b":"s1","l":"разгон"}],"pins":[]}</script><script id="app">
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,8),KEY='lore-nodes-v1';
+document.body.prepend($('#skel').content.cloneNode(true));
+const stage=$('#stage'),world=$('#world'),svg=$('#lnk'),panel=$('#panel');
+function seed(){return{view:{x:60,y:90,k:.9},
+cats:[{id:'en',name:'Энергия',color:'#d9920b'},{id:'pr',name:'Процессы',color:'#2a9d8f'},{id:'sp',name:'Заклинания',color:'#8a5cc2'},{id:'mt',name:'Металлы',color:'#5f86a8'},{id:'nt',name:'Заметки',color:'#c2587a'}],
+nodes:[
+{id:'e1',x:0,y:170,t:'Магическая энергия',c:'en',d:'Исходный ресурс. Сама по себе не греет и не толкает: сначала должна перейти в другую форму.'},
+{id:'p1',x:290,y:60,t:'Переход в тепло',c:'pr',d:'Часть энергии становится нагревом.'},
+{id:'p2',x:290,y:280,t:'Переход в кинетическую',c:'pr',d:'Часть энергии разгоняет вещество.'},
+{id:'s1',x:580,y:170,t:'Огненный шар',c:'sp',d:'Нагрев и разгон одновременно. Часть энергии неизбежно рассеивается.'},
+{id:'m1',x:0,y:470,t:'Сталь',c:'mt',d:'Базовый металл для оружия и инструмента.'},
+{id:'m2',x:290,y:470,t:'Наклёп',c:'pr',d:'Пластическая деформация упрочняет металл, но делает его более хрупким. Снимается отжигом.'}],
+links:[{id:'l1',a:'e1',b:'p1',l:'переходит в'},{id:'l2',a:'e1',b:'p2',l:''},{id:'l3',a:'p1',b:'s1',l:'нагрев'},{id:'l4',a:'p2',b:'s1',l:'разгон'},{id:'l5',a:'m1',b:'m2',l:'при ковке'}]}}
+let OLD=null;
+function validData(o){return !!(o&&Array.isArray(o.nodes)&&Array.isArray(o.links)&&Array.isArray(o.cats)&&o.cats.length)}
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(validData(saved)){OLD=saved;return saved}}catch(e){}try{const o=JSON.parse($('#data').textContent);if(validData(o))return o}catch(e){}return seed()}
+let EDIT=true,ART=null,dirty=false,busy=false;
+document.body.classList.add('edit');
+let S=load(),sel=null,mode=null,connect=null,q='';
+if(!S.view)S.view={x:60,y:90,k:.9};
+if(!S.pins)S.pins=[];
+try{const sv=JSON.parse(sessionStorage.getItem(KEY+'v'));if(sv&&sv.k)S.view=sv}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({view:S.view,cats:S.cats,nodes:S.nodes,links:S.links,pins:S.pins}))}catch(e){console.warn('Не удалось сохранить данные локально',e)}};
+function pubBtn(){}
+function build(){const keep=[...document.head.querySelectorAll('[data-k]')].map(e=>e.outerHTML).join('');
+const st={view:S.view,cats:S.cats,nodes:S.nodes,links:S.links,pins:S.pins};
+return '<!doctype html><html lang="ru"><head>'+keep+'<style id="css">'+$('#css').textContent+'</style></head><body><template id="skel">'+$('#skel').innerHTML+'</template><script type="application/json" id="data">'+JSON.stringify(st).replace(/</g,'\\u003c')+'<'+'/script><script id="app">'+$('#app').textContent+'<'+'/script></body></html>'}
+const N=id=>S.nodes.find(n=>n.id===id),L=id=>S.links.find(l=>l.id===id),P=id=>S.pins.find(p=>p.id===id);
+function goPin(p){const v=S.view;v.k=p.k||v.k;v.x=stage.clientWidth/2-p.x*v.k;v.y=stage.clientHeight/3-p.y*v.k;apply()}
+const C=id=>S.cats.find(c=>c.id===id)||S.cats[0]||{color:'#888',name:'—',id:''};
+const nel=id=>world.querySelector('.node[data-id="'+id+'"]');
+function apply(){const v=S.view;world.style.setProperty('--ik',1/v.k);try{sessionStorage.setItem(KEY+'v',JSON.stringify(v))}catch(e){}world.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.k})`;const g=24*v.k;stage.style.backgroundSize=g+'px '+g+'px';stage.style.backgroundPosition=v.x+'px '+v.y+'px'}
+function nodeHTML(n){const d=n.d||'';return `<b>${esc(n.t||'Без названия')}</b><span>${esc(d.slice(0,90))}${d.length>90?'…':''}</span>`}
+function render(){
+world.querySelectorAll('.node,.pin').forEach(e=>e.remove());
+for(const n of S.nodes){const e=document.createElement('div');e.className='node';e.dataset.id=n.id;styleNode(e,n);e.innerHTML=nodeHTML(n);world.appendChild(e)}
+for(const p of S.pins){const e=document.createElement('div');e.className='pin'+(mode==='pin'&&sel===p.id?' sel':'');e.dataset.id=p.id;e.style.left=p.x+'px';e.style.top=p.y+'px';e.innerHTML='<div class="pb">'+esc(p.t||'Метка')+'</div>';world.appendChild(e)}
+flags();drawLinks();panelR();apply()}
+function flags(){world.querySelectorAll('.node').forEach(e=>{const id=e.dataset.id,n=N(id);e.classList.toggle('sel',mode==='node'&&sel===id);e.classList.toggle('src',connect===id);e.classList.toggle('dim',!!q&&!((n.t+' '+n.d).toLowerCase().includes(q)))});$('#hint').hidden=!connect}
+function pt(n,m){const e=nel(n.id),f=nel(m.id),w=e.offsetWidth,h=e.offsetHeight,cx=n.x+w/2,cy=n.y+h/2,dx=m.x+f.offsetWidth/2-cx,dy=m.y+f.offsetHeight/2-cy;if(!dx&&!dy)return[cx,cy];const t=Math.min(dx?w/2/Math.abs(dx):1e9,dy?h/2/Math.abs(dy):1e9);return[cx+dx*t,cy+dy*t]}
+function drawLinks(){placeRH();
+let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker></defs>';
+for(const l of S.links){const a=N(l.a),b=N(l.b);if(!a||!b||!nel(a.id)||!nel(b.id))continue;const[x1,y1]=pt(a,b),[x2,y2]=pt(b,a),on=mode==='link'&&sel===l.id,p=`x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
+s+=`<line class="hit" data-id="${l.id}" ${p} stroke="transparent" stroke-width="20"/><line class="ln${on?' on':''}" ${p} marker-end="url(#ar)"/>`;
+if(l.l)s+=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-5}" text-anchor="middle">${esc(l.l)}</text>`}
+svg.innerHTML=s}
+const SH=[['rect','Прямоугольник'],['round','Скруглённый'],['oval','Овал'],['hex','Шестиугольник'],['diamond','Ромб']];
+function styleNode(e,n){e.style.left=n.x+'px';e.style.top=n.y+'px';e.style.width=(n.w||190)+'px';e.style.minHeight=n.h?n.h+'px':'';e.dataset.sh=n.s||'rect';e.style.setProperty('--c',C(n.c).color)}
+const rh=document.createElement('div');rh.id='rh';rh.hidden=true;world.appendChild(rh);
+function placeRH(){const n=mode==='node'&&N(sel),e=n&&nel(n.id);if(!e||!EDIT){rh.hidden=true;return}rh.hidden=false;rh.style.left=(n.x+e.offsetWidth)+'px';rh.style.top=(n.y+e.offsetHeight)+'px'}
+function delNode(id){S.nodes=S.nodes.filter(x=>x.id!==id);S.links=S.links.filter(l=>l.a!==id&&l.b!==id);save();closeP()}
+function delPin(id){S.pins=S.pins.filter(x=>x.id!==id);save();closeP()}
+function delLink(id){S.links=S.links.filter(x=>x.id!==id);save();closeP()}
+function hsl2hex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12,c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(255*c).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+let lastTap={};
+function inlineEdit(el,set){el.contentEditable='true';el.classList.add('ed');el.focus();const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);let done=false;const end=ok=>{if(done)return;done=true;el.contentEditable='false';el.classList.remove('ed');if(ok)set(el.textContent.replace(/\s+/g,' ').trim());else render()};el.oninput=()=>drawLinks();el.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();end(true)}else if(e.key==='Escape'){e.preventDefault();end(false)}};el.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,(e.clipboardData.getData('text')||'').replace(/\s+/g,' '))};el.onblur=()=>end(true)}
+function renameNode(n){const e=nel(n.id),b=e&&e.querySelector('b');if(!b)return;b.textContent=n.t||'';inlineEdit(b,t=>{n.t=t;touch(n);const f=$('#ft');if(f&&mode==='node'&&sel===n.id)f.value=n.t})}
+function renamePin(p){const b=world.querySelector('.pin[data-id="'+p.id+'"] .pb');if(!b)return;b.textContent=p.t||'';inlineEdit(b,t=>{p.t=t||p.t;save();render()})}
+function renameLink(l){const a=N(l.a),b=N(l.b);if(!a||!b)return;const[x1,y1]=pt(a,b),[x2,y2]=pt(b,a),v=S.view,i=document.createElement('input');i.className='ed-l';i.value=l.l||'';i.placeholder='Подпись связи';i.style.left=(v.x+(x1+x2)/2*v.k)+'px';i.style.top=(v.y+(y1+y2)/2*v.k)+'px';document.body.appendChild(i);i.focus();i.select();let done=false;const end=ok=>{if(done)return;done=true;if(ok){l.l=i.value.trim();save()}i.remove();drawLinks();const f=$('#fl');if(f&&mode==='link'&&sel===l.id)f.value=l.l};i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')end(true);else if(e.key==='Escape')end(false)};i.onblur=()=>end(true)}
+function touch(n){const e=nel(n.id);if(e){e.innerHTML=nodeHTML(n);styleNode(e,n)}drawLinks();flags();save()}
+function arm(b,fn){let t;b.onclick=()=>{if(b.dataset.arm){clearTimeout(t);fn();return}b.dataset.arm=1;const o=b.textContent;b.textContent='Нажмите ещё раз';t=setTimeout(()=>{delete b.dataset.arm;b.textContent=o},3000)}}
+function open(m,id){mode=m;sel=id||null;connect=null;render()}
+function closeP(){mode=null;sel=null;connect=null;render()}
+function panelR(){
+panel.hidden=!mode;document.body.classList.toggle('open',!!mode);if(!mode)return;
+const head=t=>`<div class="ph"><h2>${t}</h2><button id="x" aria-label="Закрыть">✕</button></div>`;let h='';
+if(mode==='node'){const n=N(sel);if(!n){closeP();return}
+const rel=S.links.filter(l=>l.a===n.id||l.b===n.id).map(l=>{const o=N(l.a===n.id?l.b:l.a);return o?`<li><button data-go="${o.id}">${l.a===n.id?'→':'←'} ${esc(o.t)}${l.l?' ('+esc(l.l)+')':''}</button></li>`:''}).join('');
+h=head('Узел')+`<label>Название<input id="ft" value="${esc(n.t)}"></label><label>Тип<select id="fc">${S.cats.map(c=>`<option value="${c.id}"${c.id===n.c?' selected':''}>${esc(c.name)}</option>`).join('')}<option value="__new">+ Новый тип…</option></select></label><div class="cat"><input type="color" id="tc" value="${C(n.c).color}" aria-label="Цвет типа"><input type="text" id="tn" value="${esc(C(n.c).name)}" aria-label="Название типа"></div><label>Форма<select id="fs">${SH.map(s=>`<option value="${s[0]}"${(n.s||'rect')===s[0]?' selected':''}>${s[1]}</option>`).join('')}</select></label><label>Описание<textarea id="fd" rows="7">${esc(n.d)}</textarea></label><div class="row"><button id="bcon">Связать с…</button><button id="brs">Сбросить размер</button><button id="bdel" class="danger">Удалить</button></div><h3>Связи</h3>${rel?'<ul>'+rel+'</ul>':'<p class="note">Пока нет связей.</p>'}`}
+else if(mode==='link'){const l=L(sel);if(!l){closeP();return}const a=N(l.a),b=N(l.b);
+h=head('Связь')+`<p>${esc(a.t)} → ${esc(b.t)}</p><label>Подпись<input id="fl" value="${esc(l.l)}" placeholder="например, переходит в"></label><div class="row"><button id="bsw">Развернуть</button><button id="bdel" class="danger">Удалить</button></div>`}
+else if(mode==='pin'){const p=P(sel);if(!p){closeP();return}h=head('Метка')+`<label>Название<input id="pt" value="${esc(p.t)}"></label><div class="row"><button id="bgo">Перейти сюда</button><button id="ball">Все метки</button><button id="bdel" class="danger">Удалить</button></div><p class="note">Метку можно перетащить по полотну.</p>`}
+else if(mode==='pins'){h=head('Метки')+(S.pins.length?S.pins.map(p=>`<div class="cat"><input type="text" value="${esc(p.t)}" data-pn="${p.id}" aria-label="Название метки"><button data-pg="${p.id}">Перейти</button><button data-pd="${p.id}" aria-label="Удалить метку">✕</button></div>`).join(''):'<p class="note">Меток пока нет.</p>')+`<button id="padd" class="pri">+ Метка здесь</button><p class="note">Метка ставится в видимой области и запоминает масштаб. По ней можно быстро вернуться к нужной части схемы.</p>`}
+else if(mode==='cats'){
+h=head('Типы узлов')+S.cats.map(c=>`<div class="cat"><input type="color" value="${c.color}" data-cc="${c.id}" aria-label="Цвет"><input type="text" value="${esc(c.name)}" data-cn="${c.id}" aria-label="Название типа"><button data-cd="${c.id}" aria-label="Удалить тип">✕</button></div>`).join('')+`<button id="cadd">+ Новый тип</button><p class="note">Тип задаёт цвет полоски на карточке. Удалить можно тип, которым не пользуется ни один узел.</p>`}
+else if(mode==='data'){
+h=head('Данные')+`<p class="note">Изменения сохраняются автоматически в этом браузере. JSON можно использовать для резервной копии или переноса данных.</p><textarea id="fj" rows="10" style="width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:7px"></textarea><div class="row" style="margin-top:8px"><button id="bcp">Копировать</button><button id="bld" class="danger">Загрузить из поля</button>${OLD&&EDIT?'<button id="bold">Взять локальную копию</button>':''}</div><p id="msg" class="note"></p>`}
+panel.innerHTML=h;$('#x').onclick=closeP;
+panel.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{open('node',b.dataset.go);center(N(b.dataset.go))});
+if(mode==='node'){const n=N(sel);
+$('#ft').oninput=e=>{n.t=e.target.value;touch(n)};$('#fd').oninput=e=>{n.d=e.target.value;touch(n)};$('#fc').onchange=e=>{if(e.target.value==='__new'){const c={id:uid(),name:'Новый тип',color:hsl2hex((S.cats.length*137.5)%360,.55,.5)};S.cats.push(c);n.c=c.id;save();touch(n);panelR();const t=$('#tn');if(t){t.focus();t.select()}return}n.c=e.target.value;touch(n);panelR()};
+$('#tc').oninput=e=>{C(n.c).color=e.target.value;S.nodes.forEach(m=>{if(m.c===n.c)touch(m)})};
+$('#tn').oninput=e=>{const c=C(n.c);c.name=e.target.value;const o=$('#fc').selectedOptions[0];if(o)o.textContent=c.name;save()};$('#fs').onchange=e=>{n.s=e.target.value;touch(n)};$('#brs').onclick=()=>{delete n.w;delete n.h;touch(n)};
+$('#bcon').onclick=()=>{connect=n.id;mode=null;sel=null;render()};
+arm($('#bdel'),()=>{S.nodes=S.nodes.filter(x=>x.id!==n.id);S.links=S.links.filter(l=>l.a!==n.id&&l.b!==n.id);save();closeP()})}
+if(mode==='link'){const l=L(sel);
+$('#fl').oninput=e=>{l.l=e.target.value;drawLinks();save()};
+$('#bsw').onclick=()=>{[l.a,l.b]=[l.b,l.a];save();render()};
+arm($('#bdel'),()=>{S.links=S.links.filter(x=>x.id!==l.id);save();closeP()})}
+if(mode==='cats'){
+panel.querySelectorAll('[data-cc]').forEach(i=>i.oninput=()=>{C(i.dataset.cc).color=i.value;S.nodes.forEach(n=>{if(n.c===i.dataset.cc)touch(n)});save()});
+panel.querySelectorAll('[data-cn]').forEach(i=>i.oninput=()=>{C(i.dataset.cn).name=i.value;save()});
+panel.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{const id=b.dataset.cd;if(S.nodes.some(n=>n.c===id)||S.cats.length<2)return;S.cats=S.cats.filter(c=>c.id!==id);save();panelR()});
+$('#cadd').onclick=()=>{S.cats.push({id:uid(),name:'Новый тип',color:hsl2hex((S.cats.length*137.5)%360,.55,.5)});save();panelR();const ts=panel.querySelectorAll('[data-cn]'),t=ts[ts.length-1];if(t){t.scrollIntoView({block:'nearest'});t.focus();t.select()}}}
+if(mode==='pin'){const p=P(sel);
+$('#pt').oninput=e=>{p.t=e.target.value;const el=world.querySelector('.pin[data-id="'+p.id+'"] .pb');if(el)el.textContent=p.t||'Метка';save()};
+$('#bgo').onclick=()=>goPin(p);$('#ball').onclick=()=>open('pins');
+arm($('#bdel'),()=>{S.pins=S.pins.filter(x=>x.id!==p.id);save();closeP()})}
+if(mode==='pins'){
+panel.querySelectorAll('[data-pn]').forEach(i=>i.oninput=()=>{const p=P(i.dataset.pn);p.t=i.value;const el=world.querySelector('.pin[data-id="'+p.id+'"] .pb');if(el)el.textContent=p.t||'Метка';save()});
+panel.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>goPin(P(b.dataset.pg)));
+panel.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{S.pins=S.pins.filter(x=>x.id!==b.dataset.pd);save();render()});
+$('#padd').onclick=()=>{const v=S.view,p={id:uid(),x:(stage.clientWidth/2-v.x)/v.k,y:(stage.clientHeight/3-v.y)/v.k,k:v.k,t:'Метка '+(S.pins.length+1)};S.pins.push(p);save();open('pin',p.id);const f=$('#pt');if(f){f.focus();f.select()}}}
+if(mode==='data'){const f=$('#fj');f.value=JSON.stringify({cats:S.cats,nodes:S.nodes,links:S.links,pins:S.pins},null,1);
+const bo=$('#bold');if(bo)bo.onclick=()=>{S={view:S.view,cats:OLD.cats,nodes:OLD.nodes,links:OLD.links,pins:Array.isArray(OLD.pins)?OLD.pins:[]};save();open('data');fit()};
+$('#bcp').onclick=async()=>{try{await navigator.clipboard.writeText(f.value);$('#msg').textContent='Скопировано.'}catch(e){f.select();$('#msg').textContent='Выделено. Скопируйте вручную.'}};
+$('#bld').onclick=()=>{try{const o=JSON.parse(f.value);if(!Array.isArray(o.nodes)||!Array.isArray(o.links)||!Array.isArray(o.cats)||!o.cats.length)throw 0;S={view:S.view,cats:o.cats,nodes:o.nodes,links:o.links,pins:Array.isArray(o.pins)?o.pins:[]};save();open('data');fit()}catch(e){$('#msg').textContent='Не получилось прочитать JSON. Нужны поля cats, nodes и links.'}}}
+lock()}
+function center(n){const v=S.view,e=nel(n.id);v.x=stage.clientWidth/2-(n.x+e.offsetWidth/2)*v.k;v.y=stage.clientHeight/3-(n.y+e.offsetHeight/2)*v.k;apply()}
+function fit(){if(!S.nodes.length){render();return}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;render();for(const n of S.nodes){const e=nel(n.id);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+e.offsetWidth);y1=Math.max(y1,n.y+e.offsetHeight)}
+const W=stage.clientWidth,H=stage.clientHeight,k=Math.max(.15,Math.min(1.2,(W-60)/(x1-x0),(H-160)/(y1-y0)));S.view={k,x:(W-(x1-x0)*k)/2-x0*k,y:(H-(y1-y0)*k)/2-y0*k+20};apply()}
+function zoomAt(f,cx,cy){const v=S.view,k=Math.max(.15,Math.min(2.5,v.k*f)),r=k/v.k;v.x=cx-(cx-v.x)*r;v.y=cy-(cy-v.y)*r;v.k=k;apply()}
+const ptrs=new Map();let drag=null,pin=null;
+const rel=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+stage.addEventListener('pointerdown',e=>{
+if(e.button>0||e.target.closest('[contenteditable=true]'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(ptrs.size===2){const[a,b]=[...ptrs.values()];drag=null;pin={d:Math.hypot(a.x-b.x,a.y-b.y),v:{...S.view},m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};return}
+const ne=e.target.closest('.node'),pe=e.target.closest('.pin'),le=e.target.closest('.hit'),rs=e.target.closest('#rh');
+drag={sx:e.clientX,sy:e.clientY,moved:false,node:ne?ne.dataset.id:null,rs:!!rs,id:sel,pin:pe?pe.dataset.id:null,link:le?le.dataset.id:null,ox:S.view.x,oy:S.view.y};
+if(ne){const n=N(drag.node);drag.nx=n.x;drag.ny=n.y}if(pe){const p=P(drag.pin);drag.nx=p.x;drag.ny=p.y}if(rs){const el=nel(sel);drag.sw=el.offsetWidth;drag.sh=el.offsetHeight}});
+stage.addEventListener('pointermove',e=>{
+if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(pin&&ptrs.size>=2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},k=Math.max(.15,Math.min(2.5,pin.v.k*d/pin.d)),r=k/pin.v.k,R=stage.getBoundingClientRect();
+S.view={k,x:m.x-R.left-(pin.m.x-R.left-pin.v.x)*r,y:m.y-R.top-(pin.m.y-R.top-pin.v.y)*r};apply();return}
+if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
+if(Math.hypot(dx,dy)>5)drag.moved=true;if(!drag.moved)return;
+if(EDIT&&drag.rs){const n=N(drag.id),el=nel(n.id);n.w=Math.max(100,Math.round(drag.sw+dx/S.view.k));n.h=Math.max(44,Math.round(drag.sh+dy/S.view.k));el.style.width=n.w+'px';el.style.minHeight=n.h+'px';drawLinks()}else if(EDIT&&drag.pin){const p=P(drag.pin),el=world.querySelector('.pin[data-id="'+p.id+'"]');p.x=drag.nx+dx/S.view.k;p.y=drag.ny+dy/S.view.k;el.style.left=p.x+'px';el.style.top=p.y+'px'}else if(EDIT&&drag.node){const n=N(drag.node),el=nel(n.id);n.x=drag.nx+dx/S.view.k;n.y=drag.ny+dy/S.view.k;el.style.left=n.x+'px';el.style.top=n.y+'px';drawLinks()}
+else{S.view.x=drag.ox+dx;S.view.y=drag.oy+dy;apply()}});
+function up(e){
+if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+if(pin){if(ptrs.size<2){pin=null;drag=null}return}
+const d=drag;drag=null;if(!d)return;
+if(d.moved){if(d.node||d.pin||d.rs)save();return}if(d.rs)return;
+if(EDIT&&!connect){const key=d.node||d.pin||d.link,now=Date.now();if(key&&lastTap.k===key&&now-lastTap.t<400){lastTap={};if(d.node)renameNode(N(key));else if(d.pin)renamePin(P(key));else renameLink(L(key));return}lastTap={k:key,t:now}}
+if(d.pin){if(!connect)open('pin',d.pin);return}
+if(d.node){if(connect&&connect!==d.node){if(!S.links.some(l=>l.a===connect&&l.b===d.node)){const l={id:uid(),a:connect,b:d.node,l:''};S.links.push(l);save();open('link',l.id)}else closeP()}else if(!connect)open('node',d.node)}
+else if(d.link)open('link',d.link);
+else closeP()}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);zoomAt(Math.exp(-e.deltaY*.0015),p.x,p.y)},{passive:false});
+const mid=()=>[stage.clientWidth/2,stage.clientHeight/2];
+$('#zi').onclick=()=>zoomAt(1.25,...mid());$('#zo').onclick=()=>zoomAt(.8,...mid());$('#zf').onclick=fit;
+$('#add').onclick=()=>{const v=S.view,[cx,cy]=mid(),n={id:uid(),x:(cx-v.x)/v.k-95+Math.random()*30,y:(cy-v.y)/v.k-30+Math.random()*30,t:'Новый узел',c:S.cats[0].id,d:''};S.nodes.push(n);save();open('node',n.id);const f=$('#ft');if(f){f.focus();f.select()}};
+$('#bpin').onclick=()=>mode==='pins'?closeP():open('pins');
+$('#bcat').onclick=()=>mode==='cats'?closeP():open('cats');
+$('#bdata').onclick=()=>mode==='data'?closeP():open('data');
+$('#q').oninput=e=>{q=e.target.value.trim().toLowerCase();flags()};
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&q){const n=S.nodes.find(n=>(n.t+' '+n.d).toLowerCase().includes(q));if(n){center(n);open('node',n.id)}}};
+const cm=$('#cm'),hideMenu=()=>{cm.hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideMenu();closeP()}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cm'))hideMenu()},true);
+function showMenu(e,items){cm.innerHTML=items.map((it,i)=>it==='-'?'<hr>':`<button data-i="${i}">${esc(it.t)}</button>`).join('');cm.hidden=false;const R=document.body.getBoundingClientRect(),w=cm.offsetWidth,h=cm.offsetHeight;cm.style.left=Math.max(4,Math.min(e.clientX-R.left,R.width-w-4))+'px';cm.style.top=Math.max(4,Math.min(e.clientY-R.top,R.height-h-4))+'px';cm.querySelectorAll('button').forEach(b=>b.onclick=()=>{hideMenu();items[b.dataset.i].fn()})}
+function focusT(id){const f=$(id);if(f){f.focus();f.select()}}
+function newNodeAt(x,y,c){const n={id:uid(),x:x-95,y:y-20,t:'Новый узел',c:c||S.cats[0].id,d:''};S.nodes.push(n);save();open('node',n.id);focusT('#ft');return n}
+function newLinked(a){const n=newNodeAt(a.x+260,a.y+60+S.links.filter(l=>l.a===a.id).length*90,a.c);S.links.push({id:uid(),a:a.id,b:n.id,l:''});save();render();focusT('#ft')}
+function newPinAt(x,y){const p={id:uid(),x,y,k:S.view.k,t:'Метка '+(S.pins.length+1)};S.pins.push(p);save();open('pin',p.id);focusT('#pt')}
+stage.addEventListener('contextmenu',e=>{
+e.preventDefault();drag=null;if(!EDIT)return;
+const ne=e.target.closest('.node'),pe=e.target.closest('.pin'),le=e.target.closest('.hit'),r=rel(e),v=S.view,x=(r.x-v.x)/v.k,y=(r.y-v.y)/v.k;
+const base=[{t:'Новый узел здесь',fn:()=>newNodeAt(x,y)},{t:'Новая метка здесь',fn:()=>newPinAt(x,y)},'-',{t:'Вписать всё',fn:fit}];
+let it;
+if(ne){const n=N(ne.dataset.id);it=[{t:'Открыть узел',fn:()=>open('node',n.id)},{t:'Новый узел, связанный с этим',fn:()=>newLinked(n)},{t:'Привязать этот узел к другому…',fn:()=>{connect=n.id;mode=null;sel=null;render()}},{t:'Удалить узел',fn:()=>delNode(n.id)},'-',...base]}
+else if(pe){const id=pe.dataset.id;it=[{t:'Открыть метку',fn:()=>open('pin',id)},{t:'Удалить метку',fn:()=>delPin(id)},'-',...base]}
+else if(le){const id=le.dataset.id;it=[{t:'Открыть связь',fn:()=>open('link',id)},{t:'Удалить связь',fn:()=>delLink(id)},'-',...base]}
+else it=base;
+showMenu(e,it)});
+function lock(){if(EDIT)return;panel.querySelectorAll('input,textarea').forEach(i=>i.readOnly=true);panel.querySelectorAll('select').forEach(i=>i.disabled=true);panel.querySelectorAll('#bcon,#brs,#bdel,#bsw,#padd,#bld,#tc,[data-cc],[data-pd]').forEach(b=>b.remove())}
+render();
+// Сохраняем исходную схему в локальное хранилище при первом запуске.
+if(!localStorage.getItem(KEY))save();
+</script></body></html>
